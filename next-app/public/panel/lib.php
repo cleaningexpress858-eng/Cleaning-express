@@ -11,14 +11,12 @@ const LOGIN_LOCK_SECONDS = 900;
 // Məlumat faylları .php uzantılıdır və bu sətirlə başlayır: brauzerdə açılsa belə, məzmunu görünmür.
 const GUARD = "<?php exit; ?>\n";
 
-// Saytın öz fayllarında olan məktublar. Paneldən silinmir, yalnız gizlədilir.
-const DEFAULT_LETTERS = [
-    'accessbank' => ['AccessBank QSC', 'Emil İsmayılov', 'Departament Rəhbəri'],
-    'azerfloat' => ['"AZERFLOAT" QSC', 'Həsənov Emil', 'Direktor'],
-    'festlab' => ['FestLab MMC', 'Abdulla Nuriyev', 'Direktor'],
-    'sb-development' => ['SB Development MMC', 'İlya Kapitulskiy', 'Baş direktor'],
-    'vland-systems' => ['VLand Systems MMC', 'Fərhad Kərimov', 'Direktor'],
-];
+const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
+
+function h(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+}
 
 function decode_store(string $raw, array $default): array
 {
@@ -54,7 +52,7 @@ function update_store(string $name, array $default, callable $change): void
     }
     try {
         $data = $change(decode_store((string) stream_get_contents($file), $default));
-        $raw = GUARD . json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $raw = GUARD . json_encode($data, JSON_FLAGS);
         rewind($file);
         if (fwrite($file, $raw) !== strlen($raw) || !ftruncate($file, strlen($raw))) {
             throw new RuntimeException('Məlumat yazılmadı. Hostinqdə boş yer olduğunu yoxlayın.');
@@ -64,12 +62,14 @@ function update_store(string $name, array $default, callable $change): void
     }
 }
 
-function letters(): array
+// Paneldə hələ heç nə dəyişdirilməyibsə, saytın ilkin məzmunu.
+function default_content(): array
 {
-    return read_store('letters', ['letters' => [], 'hidden' => []]);
+    $read = fn(string $name): array => json_decode((string) file_get_contents(__DIR__ . "/$name.json"), true, 512, JSON_THROW_ON_ERROR);
+    return $read('defaults') + ['articles' => $read('defaults-articles')];
 }
 
-function update_letters(callable $change): void
+function content(): array
 {
-    update_store('letters', ['letters' => [], 'hidden' => []], $change);
+    return read_store('content', default_content());
 }

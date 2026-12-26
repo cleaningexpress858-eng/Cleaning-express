@@ -1,42 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { useSite } from '@/lib/site';
 
-const SCENES = [
-  { id: 'home', src: '/assets/scenes/home.jpg' },
-  { id: 'renovation', src: '/assets/scenes/renovation.jpg' },
-  { id: 'furniture', src: '/assets/scenes/furniture.jpg' },
-  { id: 'object', src: '/assets/scenes/object.jpg' },
-  { id: 'restaurant', src: '/assets/scenes/restaurant.jpg' },
-  { id: 'office', src: '/assets/scenes/office.jpg' },
-];
-
-export default function SceneBackground({ forceScene }) {
+export default function SceneBackground({ scene }) {
+  const { scenes } = useSite();
   const canvasRef = useRef(null);
-  const pathname = usePathname();
-  const [activeScene, setActiveScene] = useState(forceScene || 'home');
-
-  // Match scene based on route if not forced
-  useEffect(() => {
-    if (forceScene) {
-      setActiveScene(forceScene);
-      return;
-    }
-
-    if (pathname.includes('temir-sonrasi')) setActiveScene('renovation');
-    else if (pathname.includes('yumsaq-mebel')) setActiveScene('furniture');
-    else if (pathname.includes('obyekt')) setActiveScene('object');
-    else if (pathname.includes('restoran')) setActiveScene('restaurant');
-    else if (pathname.includes('ofis')) setActiveScene('office');
-    else setActiveScene('home');
-  }, [pathname, forceScene]);
+  const [hovered, setHovered] = useState(null);
+  const activeScene = hovered ?? scene;
 
   // Listen to custom scene change events (from hover on cards)
   useEffect(() => {
     const handleSceneEvent = (e) => {
       if (e.detail?.scene) {
-        setActiveScene(e.detail.scene);
+        setHovered(e.detail.scene);
       }
     };
     window.addEventListener('change-scene', handleSceneEvent);
@@ -142,13 +119,9 @@ export default function SceneBackground({ forceScene }) {
   return (
     <>
       <div className="scenes" id="scenes" aria-hidden="true">
-        {SCENES.map((scene) => (
-          <div
-            key={scene.id}
-            className={`scene-layer ${activeScene === scene.id ? 'is-active' : ''}`}
-            data-layer={scene.id}
-          >
-            <img src={scene.src} alt="" loading="lazy" />
+        {Object.entries(scenes).map(([id, src]) => (
+          <div key={id} className={`scene-layer ${activeScene === id ? 'is-active' : ''}`} data-layer={id}>
+            <img src={src} alt="" loading="lazy" />
           </div>
         ))}
         <div className="shine"></div>

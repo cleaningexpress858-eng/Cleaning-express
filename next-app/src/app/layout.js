@@ -16,18 +16,10 @@ const inter = Inter({
   display: "swap",
 });
 
+// Başlıq və təsvirləri hər səhifəyə panel yazır (public/panel/publish.php).
 export const metadata = {
-  metadataBase: new URL('https://cleaningexpress.az'),
-  title: "Cleaning Express Service — Peşəkar təmizlik xidməti",
-  description: "Ev, ofis, restoran, obyekt, təmir sonrası və yumşaq mebel təmizliyi. Onlayn kalkulyator ilə qiyməti dərhal öyrən, sifarişi WhatsApp ilə təsdiqlə.",
   icons: {
     icon: "/assets/images/logo_v3.png",
-  },
-  openGraph: {
-    title: "Cleaning Express Service — Peşəkar təmizlik xidməti",
-    description: "Ev, ofis, restoran, obyekt, təmir sonrası və yumşaq mebel təmizliyi. Onlayn kalkulyator ilə qiyməti dərhal öyrən, sifarişi WhatsApp ilə təsdiqlə.",
-    images: ["/assets/images/og-banner.jpg"],
-    type: "website",
   },
 };
 
@@ -35,6 +27,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="az"
+      suppressHydrationWarning
       className={`${outfit.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

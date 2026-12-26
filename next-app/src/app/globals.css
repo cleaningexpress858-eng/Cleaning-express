@@ -24,3 +24,20 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Panelin dəyişdiyi səhifədə köhnə mətn bir anlıq görünməsin */
+.site-loading :is(header, main, footer) {
+  visibility: hidden;
+  animation: site-show 0s 2s forwards;
+}
+@keyframes site-show {
+  to { visibility: visible; }
+}
+
+/* Paneldə yazılan məqalə mətni */
+.article-body h2 { margin-top: 1.6em; font-size: 1.5em; font-weight: 700; }
+.article-body h3 { margin-top: 1.4em; font-size: 1.2em; font-weight: 700; }
+.article-body > :first-child { margin-top: 0; }
+.article-body ul { padding-left: 1.4em; list-style: disc; }
+.article-body ol { padding-left: 1.4em; list-style: decimal; }
+.article-body a { color: var(--ice-2); text-decoration: underline; }

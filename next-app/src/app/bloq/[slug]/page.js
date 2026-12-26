@@ -1,31 +1,9 @@
-import { notFound } from 'next/navigation';
-import { DEFAULT_BLOGS } from '@/lib/data';
-import BlogDetailClient from '@/components/BlogDetailClient';
+import ArticlePage from '@/components/ArticlePage';
 
-export function generateStaticParams() {
-  return DEFAULT_BLOGS.map((b) => ({
-    slug: b.slug,
-  }));
-}
+// Yalnız şablon qurulur: hər məqalənin səhifəsini ondan panel yaradır (public/panel/publish.php).
+export const dynamicParams = false;
+export const generateStaticParams = () => [{ slug: 'sablon-slug' }];
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const blog = DEFAULT_BLOGS.find((b) => b.slug === slug);
-  if (!blog) return { title: 'Məqalə tapılmadı' };
-
-  return {
-    title: `${blog.seoTitle || blog.title} — Cleaning Express Service`,
-    description: blog.seoDescription || blog.description,
-  };
-}
-
-export default async function BlogDetailPage({ params }) {
-  const { slug } = await params;
-  const blog = DEFAULT_BLOGS.find((b) => b.slug === slug);
-
-  if (!blog) {
-    notFound();
-  }
-
-  return <BlogDetailClient slug={slug} initialBlog={blog} />;
+export default async function Page({ params }) {
+  return <ArticlePage slug={(await params).slug} />;
 }

@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/publish.php';
+require __DIR__ . '/schema.php';
+require __DIR__ . '/clean.php';
+require __DIR__ . '/view.php';
 
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: DENY');
@@ -17,11 +21,6 @@ session_set_cookie_params([
 ]);
 session_start();
 $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(32));
-
-function h(string $text): string
-{
-    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-}
 
 function field(string $name, int $max = 120): string
 {
@@ -80,80 +79,197 @@ function login(): string
     return '';
 }
 
-function add_letter(): string
+// Məzmunu dəyişir, saxlayır və saytı yeniləyir.
+function save_content(callable $change): void
 {
-    $company = field('company');
-    if ($company === '') {
-        throw new RuntimeException('Şirkətin adını yazın.');
+    update_store('content', default_content(), $change);
+    publish();
+}
+
+function section(array $allowed): string
+{
+    $section = field('section');
+    if (!in_array($section, $allowed, true)) {
+        throw new RuntimeException('Bölmə tapılmadı.');
     }
-    $file = $_FILES['image'] ?? null;
-    if (!is_array($file) || !is_string($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Məktubun faylı yüklənmədi. Faylı yenidən seçin.');
+    return $section;
+}
+
+function item_key(string $list): string
+{
+    return isset(LISTS[$list]['path']) ? 'slug' : 'id';
+}
+
+function item_index(array $items, string $list, string $id): int
+{
+    $index = array_search($id, array_column($items, item_key($list)), true);
+    if ($index === false) {
+        throw new RuntimeException('Bu artıq silinib. Səhifəni yeniləyin.');
     }
-    // Brauzer hər faylı (PDF də daxil) JPEG-ə çevirib göndərir, ona görə yalnız JPEG qəbul olunur.
+    return $index;
+}
+
+// Məzmundakı sahəyə istinad: "texts.heroTitle", "services.ofis-temizliyi.prices.perSqm".
+function &content_node(array &$content, string $path)
+{
+    $keys = explode('.', $path);
+    if ($keys[0] === 'services') {
+        $keys[1] = item_index($content['services'], 'services', $keys[1]);
+    }
+    $node = &$content;
+    foreach ($keys as $key) {
+        $node = &$node[$key];
+    }
+    return $node;
+}
+
+// Brauzer hər faylı (PDF də daxil) JPEG və ya PNG-yə çevirib göndərir, ona görə başqa format qəbul olunmur.
+function save_upload(string $name, array $options): ?string
+{
+    $file = array_map(fn($part) => $part[$name] ?? null, $_FILES['files'] ?? []);
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Şəkil yüklənmədi. Faylı yenidən seçin.');
+    }
     $info = @getimagesize($file['tmp_name']);
-    if ($file['size'] > MAX_UPLOAD_BYTES || !$info || $info[2] !== IMAGETYPE_JPEG) {
+    $type = $options['format'] === 'png' ? IMAGETYPE_PNG : IMAGETYPE_JPEG;
+    if ($file['size'] > MAX_UPLOAD_BYTES || !$info || $info[2] !== $type) {
         throw new RuntimeException('Fayl düzgün şəkil deyil. Başqa fayl seçin.');
     }
-
-    $id = bin2hex(random_bytes(8));
     if (!is_dir(UPLOAD_DIR)) {
         @mkdir(UPLOAD_DIR, 0755);
     }
-    $path = UPLOAD_DIR . "/$id.jpg";
-    if (!@move_uploaded_file($file['tmp_name'], $path)) {
+    $upload = bin2hex(random_bytes(8)) . ($type === IMAGETYPE_PNG ? '.png' : '.jpg');
+    if (!@move_uploaded_file($file['tmp_name'], UPLOAD_DIR . "/$upload")) {
         throw new RuntimeException('panel/uploads qovluğuna yazmaq olmur. Hostinqdə icazələri yoxlayın.');
     }
-    chmod($path, 0644);
-    $letter = [
-        'id' => $id,
-        'company' => $company,
-        'person' => field('person'),
-        'role' => field('role'),
-        'image' => "/panel/uploads/$id.jpg",
-    ];
-    try {
-        update_letters(function (array $data) use ($letter): array {
-            array_unshift($data['letters'], $letter);
-            return $data;
-        });
-    } catch (Throwable $error) {
-        unlink($path);
-        throw $error;
-    }
-    return 'Məktub əlavə edildi və saytda görünür.';
+    chmod(UPLOAD_DIR . "/$upload", 0644);
+    return "/panel/uploads/$upload";
 }
 
-function delete_letter(): string
+// Artıq heç yerdə istifadə olunmayan yüklənmiş şəkilləri silir.
+function remove_unused_uploads(): void
 {
-    $id = field('id');
-    $found = false;
-    update_letters(function (array $data) use ($id, &$found): array {
-        $kept = array_filter($data['letters'], fn($letter) => $letter['id'] !== $id);
-        $found = count($kept) < count($data['letters']);
-        $data['letters'] = array_values($kept);
-        return $data;
-    });
-    if (!$found) {
-        throw new RuntimeException('Bu məktub artıq silinib.');
+    $used = json_encode(content(), JSON_FLAGS);
+    foreach (glob(UPLOAD_DIR . '/*.{jpg,png}', GLOB_BRACE) ?: [] as $path) {
+        if (!str_contains($used, basename($path)) && filemtime($path) < time() - 60) {
+            unlink($path);
+        }
     }
-    @unlink(UPLOAD_DIR . "/$id.jpg");
-    return 'Məktub silindi.';
 }
 
-function toggle_letter(): string
+function save_item(): string
 {
+    $list = section(array_keys(LISTS));
     $id = field('id');
-    if (!isset(DEFAULT_LETTERS[$id])) {
-        throw new RuntimeException('Məktub tapılmadı.');
+    $key = item_key($list);
+    $item = [];
+    foreach (LISTS[$list]['fields'] as $name => $schema) {
+        if ($schema[1] !== 'image') {
+            $item[$name] = clean_field($schema, $_POST['f'][$name] ?? '');
+        }
     }
-    $hide = field('hide') === '1';
-    update_letters(function (array $data) use ($id, $hide): array {
-        $hidden = array_values(array_diff($data['hidden'], [$id]));
-        $data['hidden'] = $hide ? array_merge($hidden, [$id]) : $hidden;
-        return $data;
+    foreach (LISTS[$list]['fields'] as $name => [$label, $type, $options]) {
+        if ($type === 'image') {
+            $image = save_upload($name, $options) ?? ($id === '' ? $options['default'] ?? null : null);
+            if ($image !== null) {
+                $item[$name] = $image;
+            } elseif ($id === '') {
+                throw new RuntimeException("“{$label}” seçilməyib.");
+            }
+        }
+    }
+    $body = $item['body'] ?? null;
+    unset($item['body']);
+
+    save_content(function (array $content) use ($list, $key, $id, $item, $body): array {
+        $items = &$content[$list];
+        if ($id !== '') {
+            $index = item_index($items, $list, $id);
+            $items[$index] = $item + $items[$index];
+        } else {
+            $id = $key === 'id' ? bin2hex(random_bytes(6)) : slugify($item['title']);
+            $taken = array_column($items, $key);
+            for ($base = $id, $n = 2; in_array($id, $taken, true); $n++) {
+                $id = "$base-$n";
+            }
+            $item = [$key => $id] + $item;
+            if ($list === 'letters') {
+                array_unshift($items, $item);
+            } else {
+                $items[] = $item;
+            }
+            $index = array_search($id, array_column($items, $key), true);
+        }
+        if ($list === 'services' && $item['calc'] === 'area' && empty($items[$index]['prices'])) {
+            $items[$index]['prices'] = array_values(array_filter(array_column($items, 'prices')))[0]
+                ?? default_content()['services'][0]['prices'];
+        }
+        if ($body !== null) {
+            $content['articles'][$id] = $body;
+        }
+        return $content;
     });
-    return $hide ? 'Məktub saytda gizlədildi.' : 'Məktub yenidən saytda görünür.';
+    remove_unused_uploads();
+    return $id === '' && $list === 'services'
+        ? 'Xidmət əlavə edildi. İndi “Kalkulyator qiymətləri” bölməsində qiymətlərini yazın.'
+        : 'Yadda saxlanıldı. Sayt yeniləndi.';
+}
+
+function change_item(): string
+{
+    $list = section(array_keys(LISTS));
+    $id = field('id');
+    $do = field('do');
+    save_content(function (array $content) use ($list, $id, $do): array {
+        $items = &$content[$list];
+        $index = item_index($items, $list, $id);
+        if ($do === 'hide') {
+            $items[$index]['hidden'] = true;
+        } elseif ($do === 'show') {
+            unset($items[$index]['hidden']);
+        } elseif ($do === 'delete') {
+            array_splice($items, $index, 1);
+            if ($list === 'blogs') {
+                unset($content['articles'][$id]);
+            }
+        } elseif (LISTS[$list]['sortable'] && ($do === 'up' || $do === 'down')) {
+            $other = $index + ($do === 'up' ? -1 : 1);
+            if (isset($items[$other])) {
+                [$items[$index], $items[$other]] = [$items[$other], $items[$index]];
+            }
+        }
+        if ($list === 'services' && !array_filter($items, fn(array $item): bool => empty($item['hidden']))) {
+            throw new RuntimeException('Saytda ən azı bir xidmət qalmalıdır.');
+        }
+        return $content;
+    });
+    remove_unused_uploads();
+    return ['hide' => 'Saytda gizlədildi.', 'show' => 'Yenidən saytda görünür.', 'delete' => 'Silindi.'][$do] ?? 'Sıra dəyişdi.';
+}
+
+function save_form(): string
+{
+    $section = section(['contact', 'prices', 'texts', 'images', 'seo']);
+    save_content(function (array $content) use ($section): array {
+        foreach (form_groups($section, $content) as $fields) {
+            foreach ($fields as $path => $schema) {
+                $value = $schema[1] === 'image'
+                    ? save_upload(str_replace('.', '-', $path), $schema[2])
+                    : clean_field($schema, $_POST['f'][$path] ?? '');
+                if ($value !== null) {
+                    $node = &content_node($content, $path);
+                    $node = $value;
+                    unset($node);
+                }
+            }
+        }
+        return $content;
+    });
+    remove_unused_uploads();
+    return 'Yadda saxlanıldı. Sayt yeniləndi.';
 }
 
 function change_password(): string
@@ -182,14 +298,22 @@ function change_password(): string
 $loggedIn = isset($_SESSION['version']) && $_SESSION['version'] === user()['version'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $next = './';
     try {
+        // Fayl hostinqin limitindən böyük olanda PHP bütün formanı boş göndərir.
+        if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            throw new RuntimeException('Fayllar çox böyükdür. Şəkilləri bir-bir yükləyin.');
+        }
         if (!hash_equals($_SESSION['csrf'], field('csrf'))) {
-            throw new RuntimeException('Səhifənin vaxtı keçib. Yenidən cəhd edin.');
+            throw new RuntimeException('Giriş vaxtı bitib. Paneli yeni pəncərədə açıb daxil olun, sonra bu səhifəni yeniləyin.');
         }
         $action = field('action');
         $actions = $loggedIn
-            ? ['add' => 'add_letter', 'delete' => 'delete_letter', 'toggle' => 'toggle_letter', 'password' => 'change_password']
+            ? ['item' => 'save_item', 'change' => 'change_item', 'form' => 'save_form', 'password' => 'change_password']
             : ['login' => 'login'];
+        if (isset(MENU[field('section')])) {
+            $next = './?s=' . field('section');
+        }
         if ($loggedIn && $action === 'logout') {
             $_SESSION = ['csrf' => bin2hex(random_bytes(32))];
             session_regenerate_id(true);
@@ -201,115 +325,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (RuntimeException $error) {
         $_SESSION['notice'] = ['text' => $error->getMessage(), 'error' => true];
     }
-    header('Location: ./', true, 303);
+    // panel.js cavabı JSON kimi oxuyur ki, səhv olanda yazılanlar formada qalsın.
+    if (($_SERVER['HTTP_X_PANEL'] ?? '') === 'fetch') {
+        $notice = $_SESSION['notice'];
+        if ($notice['error']) {
+            unset($_SESSION['notice']);
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($notice + ['next' => $next], JSON_FLAGS);
+        exit;
+    }
+    header("Location: $next", true, 303);
     exit;
 }
 
 $notice = $_SESSION['notice'] ?? ['text' => '', 'error' => false];
 unset($_SESSION['notice']);
-$data = $loggedIn ? letters() : null;
-$asset = fn(string $name): string => $name . '?v=' . filemtime(__DIR__ . "/$name");
-?>
-<!DOCTYPE html>
-<html lang="az">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Admin panel — Cleaning Express</title>
-  <link rel="icon" href="/assets/images/logo_v3.png">
-  <link rel="stylesheet" href="<?= h($asset('style.css')) ?>">
-</head>
-<body>
-<?php if (!$loggedIn): ?>
-  <main class="login card">
-    <img class="logo" src="/assets/images/logo_v3.png" alt="Cleaning Express Service">
-    <h1>Admin panelə giriş</h1>
-    <?php if ($notice['text'] !== ''): ?>
-      <p class="notice <?= $notice['error'] ? 'error' : '' ?>" role="status"><?= h($notice['text']) ?></p>
-    <?php endif ?>
-    <form method="post">
-      <?= csrf_input('login') ?>
-      <label>İstifadəçi adı <input name="username" required autocomplete="username" autocapitalize="none"></label>
-      <label>Şifrə <input name="password" type="password" required autocomplete="current-password"></label>
-      <button class="primary">Daxil ol</button>
-    </form>
-  </main>
-<?php else: ?>
-  <header class="top">
-    <strong>Cleaning Express — Admin panel</strong>
-    <nav>
-      <a href="/#tovsiye-mektublari" target="_blank" rel="noopener">Sayta bax ↗</a>
-      <form method="post"><?= csrf_input('logout') ?><button>Çıxış</button></form>
-    </nav>
-  </header>
-  <main class="page">
-    <h1>Tövsiyə məktubları</h1>
-    <p id="notice" class="notice <?= $notice['error'] ? 'error' : '' ?>" role="status" <?= $notice['text'] === '' ? 'hidden' : '' ?>><?= h($notice['text']) ?></p>
-
-    <section class="card">
-      <h2>Yeni məktub yüklə</h2>
-      <form method="post" enctype="multipart/form-data" id="upload" class="upload">
-        <?= csrf_input('add') ?>
-        <label class="drop">
-          <img id="preview" alt="Seçilmiş məktub" hidden>
-          <span id="hint"><b>📄 Fayl seçin</b><small>JPG, PNG, WEBP və ya PDF</small></span>
-          <input type="file" id="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Məktubun faylı">
-        </label>
-        <div class="fields">
-          <label>Şirkətin adı <input name="company" required maxlength="120" placeholder="Məs: AccessBank QSC"></label>
-          <label>İmzalayan şəxs (istəyə bağlı) <input name="person" maxlength="120" placeholder="Ad Soyad"></label>
-          <label>Vəzifəsi (istəyə bağlı) <input name="role" maxlength="120" placeholder="Məs: Direktor"></label>
-          <button class="primary" id="submit" disabled>Məktubu yüklə</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Bütün məktublar</h2>
-      <div class="letters">
-        <?php foreach ($data['letters'] as $letter): ?>
-          <article>
-            <img src="<?= h($letter['image']) ?>" alt="" loading="lazy">
-            <strong><?= h($letter['company']) ?></strong>
-            <span><?= h(implode(' • ', array_filter([$letter['person'], $letter['role']]))) ?></span>
-            <form method="post" data-confirm="“<?= h($letter['company']) ?>” məktubu silinsin?">
-              <?= csrf_input('delete') ?>
-              <input type="hidden" name="id" value="<?= h($letter['id']) ?>">
-              <button class="danger">Sil</button>
-            </form>
-          </article>
-        <?php endforeach ?>
-        <?php foreach (DEFAULT_LETTERS as $id => [$company, $person, $role]): ?>
-          <?php $hidden = in_array($id, $data['hidden'], true) ?>
-          <article class="<?= $hidden ? 'hidden-letter' : '' ?>">
-            <img src="/assets/images/recommendations/<?= h($id) ?>.jpg" alt="" loading="lazy">
-            <strong><?= h($company) ?></strong>
-            <span><?= h("$person • $role") ?></span>
-            <form method="post">
-              <?= csrf_input('toggle') ?>
-              <input type="hidden" name="id" value="<?= h($id) ?>">
-              <input type="hidden" name="hide" value="<?= $hidden ? '0' : '1' ?>">
-              <button><?= $hidden ? 'Saytda göstər' : 'Saytda gizlət' ?></button>
-            </form>
-          </article>
-        <?php endforeach ?>
-      </div>
-    </section>
-
-    <details class="card">
-      <summary>Şifrəni dəyiş</summary>
-      <form method="post" class="password">
-        <?= csrf_input('password') ?>
-        <input type="hidden" name="username" value="<?= h(user()['username']) ?>" autocomplete="username">
-        <label>Hazırkı şifrə <input name="current" type="password" required autocomplete="current-password"></label>
-        <label>Yeni şifrə (ən azı <?= MIN_PASSWORD_LENGTH ?> simvol) <input name="new" type="password" required minlength="<?= MIN_PASSWORD_LENGTH ?>" autocomplete="new-password"></label>
-        <label>Yeni şifrə təkrar <input name="repeat" type="password" required autocomplete="new-password"></label>
-        <button class="primary">Şifrəni dəyiş</button>
-      </form>
-    </details>
-  </main>
-  <script type="module" src="<?= h($asset('panel.js')) ?>"></script>
-<?php endif ?>
-</body>
-</html>
+if ($loggedIn) {
+    show_panel($notice);
+} else {
+    show_login($notice);
+}

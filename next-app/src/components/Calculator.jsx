@@ -1,29 +1,59 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { AREA_TARIFFS, FURNITURE_TARIFFS, DEFAULT_SETTINGS } from '@/lib/data';
-import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { useState } from 'react';
+import { useHydrated, useSite, whatsappLink } from '@/lib/site';
 
-export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle = 'Ev təmizliyi', calcType = 'area' }) {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  
-  // Area parameters
-  const [sqm, setSqm] = useState('');
-  const [rooms, setRooms] = useState(0);
-  const [bathrooms, setBathrooms] = useState(0);
-  const [windows, setWindows] = useState(0);
+const money = (value) => `${Math.round(value)} ₼`;
 
-  // Furniture items quantities
-  const [furnitureQty, setFurnitureQty] = useState({
-    divan: 0,
-    kreslo: 0,
-    stul: 0,
-    matras: 0
-  });
+function Stepper({ value, onChange, min = 0, label }) {
+  const set = (next) => onChange(Math.max(min, next || min));
+  return (
+    <div className="stepper">
+      <button type="button" onClick={() => set(value - 1)} aria-label={`${label}: azalt`}>−</button>
+      <input type="number" min={min} value={value} aria-label={label} onChange={(e) => set(parseInt(e.target.value))} />
+      <button type="button" onClick={() => set(value + 1)} aria-label={`${label}: artır`}>+</button>
+    </div>
+  );
+}
 
-  // Customer order info
-  const [minDate, setMinDate] = useState('');
+function hourlyLines({ packages, otherHour, supplies }, { hours, workers, companySupplies }) {
+  const perWorker = packages.find((p) => p.hours === hours)?.price ?? otherHour * hours;
+  return [
+    { label: `Müddət: ${hours} saat × ${workers} xadimə`, value: perWorker * workers },
+    companySupplies
+      ? { label: `Təmizlik vasitələri şirkətdən (×${workers})`, value: supplies * workers }
+      : { label: 'Təmizlik vasitələri müştəridən', value: 0 },
+  ];
+}
+
+function areaLines(prices, { sqm, rooms, bathrooms, windows }) {
+  const area = parseFloat(sqm) || 0;
+  return [
+    area > 0 && { label: `Sahə ${area} m²`, value: area * prices.perSqm },
+    rooms > 0 && { label: `Otaq × ${rooms}`, value: rooms * prices.perRoom },
+    bathrooms > 0 && { label: `Sanuzel × ${bathrooms}`, value: bathrooms * prices.perBathroom },
+    windows > 0 && { label: `Pəncərə × ${windows}`, value: windows * prices.perWindow },
+  ].filter(Boolean);
+}
+
+function furnitureLines(items, counts) {
+  return items
+    .filter((item) => counts[item.name] > 0)
+    .map((item) => ({ label: `${item.name} × ${counts[item.name]}`, value: counts[item.name] * item.price }));
+}
+
+export default function Calculator({ service }) {
+  const site = useSite();
+  const { hourly, furniture } = site;
+  const type = service.calc;
+
+  const [area, setArea] = useState({ sqm: '', rooms: 0, bathrooms: 0, windows: 0 });
+  const [counts, setCounts] = useState({});
+  const [shiftChanges, setShift] = useState({});
+  const shift = { hours: hourly.packages[0].hours, workers: 1, companySupplies: false, ...shiftChanges };
+
+  // Müştərinin öz vaxtı ilə bu gün, YYYY-MM-DD
+  const today = useHydrated() ? new Date().toLocaleDateString('sv') : '';
   const [orderInfo, setOrderInfo] = useState({
     name: '',
     surname: '',
@@ -33,79 +63,16 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
     time: '10:00'
   });
 
+  const date = orderInfo.date || today;
   const [validated, setValidated] = useState(false);
 
-  useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    setMinDate(today);
-    setOrderInfo(prev => ({ ...prev, date: prev.date || today }));
-  }, []);
-
-  // Fetch whatsapp number from settings
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const snap = await getDoc(doc(db, 'settings', 'global'));
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.whatsapp) {
-            setSettings(prev => ({ ...prev, whatsapp: data.whatsapp }));
-          }
-        }
-      } catch (e) {
-        console.warn('Calculator settings fetch notice:', e);
-      }
-    };
-    fetchSettings();
-  }, []);
-
-  const tariff = AREA_TARIFFS[serviceSlug] || AREA_TARIFFS['ev-temizliyi'];
-
-  const { lines, total } = useMemo(() => {
-    const calcLines = [];
-    let sum = 0;
-
-    if (calcType === 'furniture') {
-      FURNITURE_TARIFFS.items.forEach(it => {
-        const count = furnitureQty[it.id] || 0;
-        if (count > 0) {
-          const cost = count * it.price;
-          calcLines.push({ label: `${it.name} × ${count}`, value: cost });
-          sum += cost;
-        }
-      });
-      sum = sum > 0 ? Math.max(sum, FURNITURE_TARIFFS.minimum) : 0;
-    } else {
-      const parsedSqm = parseFloat(sqm) || 0;
-      if (parsedSqm > 0) {
-        calcLines.push({ label: `Sahə ${parsedSqm} m²`, value: parsedSqm * tariff.perSqm });
-      }
-      if (rooms > 0) {
-        calcLines.push({ label: `Otaq × ${rooms}`, value: rooms * tariff.perRoom });
-      }
-      if (bathrooms > 0) {
-        calcLines.push({ label: `Sanuzel × ${bathrooms}`, value: bathrooms * tariff.perBathroom });
-      }
-      if (windows > 0) {
-        calcLines.push({ label: `Pəncərə × ${windows}`, value: windows * tariff.perWindow });
-      }
-      sum = calcLines.reduce((acc, curr) => acc + curr.value, 0);
-      sum = sum > 0 ? Math.max(sum, tariff.minimum) : 0;
-    }
-
-    return { lines: calcLines, total: sum };
-  }, [calcType, sqm, rooms, bathrooms, windows, furnitureQty, tariff]);
-
-  const handleStepChange = (setter, current, delta) => {
-    setter(Math.max(0, current + delta));
-  };
-
-  const handleFurnitureStepChange = (id, delta) => {
-    setFurnitureQty(prev => ({
-      ...prev,
-      [id]: Math.max(0, (prev[id] || 0) + delta)
-    }));
-  };
+  const lines =
+    type === 'hourly' ? hourlyLines(hourly, shift)
+    : type === 'furniture' ? furnitureLines(furniture.items, counts)
+    : areaLines(service.prices, area);
+  const sum = lines.reduce((acc, line) => acc + line.value, 0);
+  const minimum = { hourly: 0, furniture: furniture.minimum, area: service.prices?.minimum }[type];
+  const total = sum > 0 ? Math.max(sum, minimum) : 0;
 
   const handleOrderChange = (e) => {
     setOrderInfo(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -113,7 +80,7 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
 
   const handleConfirmOrder = () => {
     setValidated(true);
-    const { name, surname, phone, address, date, time } = orderInfo;
+    const { name, surname, phone, address, time } = orderInfo;
 
     if (!name.trim() || !surname.trim() || !phone.trim() || !address.trim() || !date || !time) {
       alert('Zəhmət olmasa, sifariş məlumatlarını tam doldurun.');
@@ -129,12 +96,12 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
     const messageLines = [
       '*YENİ SİFARİŞ — Cleaning Express Service*',
       '',
-      `*Xidmət:* ${serviceTitle}`,
+      `*Xidmət:* ${service.title}`,
       '',
       '*Hesablama detalları:*',
-      ...lines.map(l => `• ${l.label} — ${Math.round(l.value)} ₼`),
+      ...lines.map(l => `• ${l.label} — ${money(l.value)}`),
       '',
-      `*Yekun qiymət:* ${Math.round(total)} ₼`,
+      `*Yekun qiymət:* ${money(total)}`,
       '',
       '*Müştəri məlumatları:*',
       `• Ad Soyad: ${name.trim()} ${surname.trim()}`,
@@ -144,111 +111,129 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
       `• Vaxt: ${time}`
     ];
 
-    const waUrl = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(messageLines.join('\n'))}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    window.open(whatsappLink(site, messageLines.join('\n')), '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div className="calc glass">
       {/* Inputs Section */}
       <div className="calc-inputs">
-        <h3>{calcType === 'furniture' ? 'Əşyaları seç və sayını yaz' : 'Parametrləri daxil et'}</h3>
-        
-        {calcType === 'furniture' ? (
-          <div className="space-y-3 mt-4">
-            {FURNITURE_TARIFFS.items.map(it => {
-              const count = furnitureQty[it.id] || 0;
-              return (
-                <div key={it.id} className={`furn ${count > 0 ? 'active' : ''}`}>
+        {type === 'hourly' && (
+          <>
+            <h3>Saat, xadimə sayı və vasitələri seçin</h3>
+            <div className="hourly-calc-box">
+              <div className="field">
+                <label>Təmizlik müddəti (saat)</label>
+                <div className="hourly-options">
+                  {hourly.packages.map(({ hours, price }) => (
+                    <button
+                      key={hours}
+                      type="button"
+                      onClick={() => setShift({ ...shift, hours })}
+                      className={`hourly-option-btn ${shift.hours === hours ? 'is-active' : ''}`}
+                    >
+                      <span className="hourly-opt-title">⏱️ {hours} saat</span>
+                      <span className="hourly-opt-sub">{price} ₼ / xadimə</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="row2">
+                <div className="field">
+                  <label>Saat sayı</label>
+                  <Stepper label="Saat sayı" min={1} value={shift.hours} onChange={(hours) => setShift({ ...shift, hours })} />
+                </div>
+                <div className="field">
+                  <label>Xadimə sayı</label>
+                  <Stepper label="Xadimə sayı" min={1} value={shift.workers} onChange={(workers) => setShift({ ...shift, workers })} />
+                </div>
+              </div>
+
+              <div className="field">
+                <label>Təmizlik vasitələri</label>
+                <div className="hourly-supplies-grid">
+                  <button
+                    type="button"
+                    onClick={() => setShift({ ...shift, companySupplies: false })}
+                    className={`hourly-supply-btn ${shift.companySupplies ? '' : 'is-active'}`}
+                  >
+                    <div className="hourly-supply-head">
+                      <span>🏠 Təmizlik vasitələri müştəridən</span>
+                      <span className="hourly-supply-badge">+0 ₼</span>
+                    </div>
+                    <p>Təmizlik vasitələri və ləvazimatlar müştəri tərəfindən təmin olunur</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShift({ ...shift, companySupplies: true })}
+                    className={`hourly-supply-btn ${shift.companySupplies ? 'is-active' : ''}`}
+                  >
+                    <div className="hourly-supply-head">
+                      <span>🧴 Təmizlik vasitələri şirkətdən</span>
+                      <span className="hourly-supply-badge">+{hourly.supplies} ₼ / xadimə</span>
+                    </div>
+                    <p>Peşəkar təmizlik vasitələri və bezlər şirkətimiz tərəfindən gətirilir</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {type === 'furniture' && (
+          <>
+            <h3>Əşyaları seç və sayını yaz</h3>
+            <div className="space-y-3 mt-4">
+              {furniture.items.map((item) => (
+                <div key={item.name} className={`furn ${counts[item.name] > 0 ? 'active' : ''}`}>
                   <div className="furn-name">
-                    <span>{it.icon} {it.name}</span>
-                    <small>{it.price} ₼ / ədəd</small>
+                    <span>{item.icon} {item.name}</span>
+                    <small>{item.price} ₼ / ədəd</small>
                   </div>
-                  <div className="stepper">
-                    <button
-                      type="button"
-                      onClick={() => handleFurnitureStepChange(it.id, -1)}
-                      aria-label="azalt"
-                    >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      min="0"
-                      value={count}
-                      onChange={(e) => setFurnitureQty(prev => ({ ...prev, [it.id]: Math.max(0, parseInt(e.target.value) || 0) }))}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleFurnitureStepChange(it.id, 1)}
-                      aria-label="artır"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="space-y-4 mt-4">
-            <div className="field">
-              <label htmlFor="c-sqm">Ümumi sahə (m²)</label>
-              <input
-                id="c-sqm"
-                type="number"
-                min="0"
-                value={sqm}
-                onChange={(e) => setSqm(e.target.value)}
-                placeholder="məs. 80"
-                inputMode="decimal"
-              />
-            </div>
-
-            <div className="row2">
-              <div className="field">
-                <label>Otaq sayı</label>
-                <div className="stepper">
-                  <button type="button" onClick={() => handleStepChange(setRooms, rooms, -1)}>−</button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={rooms}
-                    onChange={(e) => setRooms(Math.max(0, parseInt(e.target.value) || 0))}
+                  <Stepper
+                    label={item.name}
+                    value={counts[item.name] ?? 0}
+                    onChange={(count) => setCounts({ ...counts, [item.name]: count })}
                   />
-                  <button type="button" onClick={() => handleStepChange(setRooms, rooms, 1)}>+</button>
                 </div>
-              </div>
-
-              <div className="field">
-                <label>Sanuzel sayı</label>
-                <div className="stepper">
-                  <button type="button" onClick={() => handleStepChange(setBathrooms, bathrooms, -1)}>−</button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={bathrooms}
-                    onChange={(e) => setBathrooms(Math.max(0, parseInt(e.target.value) || 0))}
-                  />
-                  <button type="button" onClick={() => handleStepChange(setBathrooms, bathrooms, 1)}>+</button>
-                </div>
-              </div>
+              ))}
             </div>
+          </>
+        )}
 
-            <div className="field">
-              <label>Pəncərə sayı</label>
-              <div className="stepper">
-                <button type="button" onClick={() => handleStepChange(setWindows, windows, -1)}>−</button>
+        {type === 'area' && (
+          <>
+            <h3>Parametrləri daxil et</h3>
+            <div className="space-y-4 mt-4">
+              <div className="field">
+                <label htmlFor="c-sqm">Ümumi sahə (m²)</label>
                 <input
+                  id="c-sqm"
                   type="number"
                   min="0"
-                  value={windows}
-                  onChange={(e) => setWindows(Math.max(0, parseInt(e.target.value) || 0))}
+                  value={area.sqm}
+                  onChange={(e) => setArea({ ...area, sqm: e.target.value })}
+                  placeholder="məs. 80"
+                  inputMode="decimal"
                 />
-                <button type="button" onClick={() => handleStepChange(setWindows, windows, 1)}>+</button>
+              </div>
+              <div className="row2">
+                <div className="field">
+                  <label>Otaq sayı</label>
+                  <Stepper label="Otaq sayı" value={area.rooms} onChange={(rooms) => setArea({ ...area, rooms })} />
+                </div>
+                <div className="field">
+                  <label>Sanuzel sayı</label>
+                  <Stepper label="Sanuzel sayı" value={area.bathrooms} onChange={(bathrooms) => setArea({ ...area, bathrooms })} />
+                </div>
+              </div>
+              <div className="field">
+                <label>Pəncərə sayı</label>
+                <Stepper label="Pəncərə sayı" value={area.windows} onChange={(windows) => setArea({ ...area, windows })} />
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
 
@@ -260,7 +245,7 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
             lines.map((l, i) => (
               <li key={i}>
                 <span>{l.label}</span>
-                <span>{Math.round(l.value)} ₼</span>
+                <span>{money(l.value)}</span>
               </li>
             ))
           ) : (
@@ -270,7 +255,7 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
 
         <div className="total">
           <span>Yekun qiymət:</span>
-          <strong id="sum-total">{Math.round(total)} ₼</strong>
+          <strong id="sum-total">{money(total)}</strong>
         </div>
       </aside>
 
@@ -337,11 +322,11 @@ export default function Calculator({ serviceSlug = 'ev-temizliyi', serviceTitle 
               id="f-date"
               name="date"
               type="date"
-              min={minDate || undefined}
-              value={orderInfo.date}
+              min={today}
+              value={date}
               onChange={handleOrderChange}
               required
-              className={validated && !orderInfo.date ? 'err' : ''}
+              className={validated && !date ? 'err' : ''}
             />
           </div>
 

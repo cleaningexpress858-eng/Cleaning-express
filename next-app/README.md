@@ -1,36 +1,16 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Cleaning Express Service — sayt və admin panel
 
-## Getting Started
+Sayt Next.js ilə statik HTML kimi qurulur, admin panel (`public/panel/`) isə adi PHP-dir: verilənlər bazası və Firebase lazım deyil.
 
-First, run the development server:
+- `npm run dev` — saytı yerli işlətmək (xidmət və məqalə səhifələri burada yalnız şablon kimi görünür)
+- `npm run build` — hostinqə hazır saytı `out/` qovluğunda yaradır (PHP 8.1+ lazımdır)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Necə işləyir
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `public/panel/defaults.json` və `defaults-articles.json` — saytın ilkin məzmunu.
+- Panel dəyişiklikləri `panel/data/` qovluğunda saxlayır və hər dəfə səhifələri yenidən yazır (`publish.php`):
+  məzmun səhifəyə `window.SITE` kimi qoyulur, `src/lib/site.js` onu oxuyur.
+- Hər xidmətin və məqalənin səhifəsi `panel/pages/` şablonlarından yaradılır.
+- Paneldəki bölmələr və sahələr `schema.php`-də yazılıb.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Giriş məlumatları (`panel/data/user.php`), məzmun və yüklənən şəkillər yalnız hostinqdə olur, repoya əlavə edilmir.

@@ -1,0 +1,394 @@
+{
+  "settings": {
+    "phone": "055 626 00 28",
+    "whatsapp": "994556260028",
+    "instagram": "https://www.instagram.com/cleaning.express.service?stkn=MThkbHRxdGx3YW53cw%3D%3D&utm_source=qr",
+    "tiktok": "https://www.tiktok.com/@cleaning_express_baku?_r=1&_t=ZS-9AH4mMXCcUx",
+    "facebook": "",
+    "address": "Bakı şəhəri",
+    "logo": "/assets/images/logo_v3.png"
+  },
+  "texts": {
+    "heroTitle": "Təmizlik *sürətlə*, keyfiyyət *zəmanətlə*",
+    "heroText": "Ev, ofis, restoran, obyekt, saatlıq, təmir sonrası və yumşaq mebel təmizliyi. Onlayn kalkulyator ilə qiyməti dərhal öyrən, sifarişi WhatsApp ilə təsdiqlə.",
+    "heroButton": "Xidmətlərə bax",
+    "statServices": "xidmət növü",
+    "stat2Value": "24/7",
+    "stat2Text": "sifariş qəbulu",
+    "stat3Value": "1 dəq",
+    "stat3Text": "qiymət hesabı",
+    "servicesTitle": "Xidmətlərimiz",
+    "calcTitle": "Onlayn Qiymət Kalkulyatoru",
+    "calcText": "Xidmət növünü seçin, parametrləri yazın və qiyməti canlı görün.",
+    "stepsTitle": "Necə işləyir?",
+    "videosTitle": "İş Proseslərimiz",
+    "videosText": "Real təmizlik prosesimizi və komandamızın işini YouTube videolarımızdan izləyin.",
+    "lettersTitle": "Tövsiyə Məktubları",
+    "lettersText": "Əməkdaşlıq etdiyimiz aparıcı şirkət və qurumların xidmətlərimiz haqqında rəsmi rəyləri.",
+    "aboutChip": "✨ Peşəkarlıq & Keyfiyyət",
+    "aboutTitle": "Cleaning Express Service Haqqında",
+    "aboutText": "Biz yalnız təmizlik etmirik, məkanınıza sağlamlıq, təravət və rahatlıq gətiririk.",
+    "missionTitle": "Missiyamız",
+    "missionText": "Məqsədimiz müştərilərimizi ən yüksək səviyyəli təmizlik xidməti ilə təmin edərək, onların dəyərli vaxtına qənaət etmək və həyat keyfiyyətini artırmaqdır. Hər bir layihəyə fərdi və xüsusi diqqət yetiririk. İstifadə etdiyimiz bütün vasitələr insan və ev heyvanlarının sağlamlığı üçün ekoloji cəhətdən tamamilə təhlükəsizdir.",
+    "whyTitle": "Niyə məhz Cleaning Express?",
+    "aboutCtaTitle": "Təmizliyə ehtiyacınız var?",
+    "aboutCtaText": "İstər gündəlik ev təmizliyi, istərsə də dərin təmir sonrası təmizlik olsun — peşəkar komandamız bir zənginizlə xidmətinizdədir.",
+    "servicesChip": "🧹 Peşəkar və Zəmanətli Xidmət",
+    "servicesPageTitle": "Təmizlik Xidmətlərimiz",
+    "servicesPageText": "Eviniz, ofisiniz və obyektiniz üçün ən yüksək standartlara uyğun təmizlik xidmətləri. Hər xidmət üzrə onlayn kalkulyatordan istifadə edərək qiyməti dərhal hesablaya bilərsiniz.",
+    "serviceCalcText": "Qiyməti hesabla, məlumatlarını yaz və sifarişi WhatsApp ilə təsdiqlə.",
+    "blogChip": "📚 Faydalı Məsləhətlər",
+    "blogTitle": "Təmizlik və Gigiyena Bloqu",
+    "blogText": "Eviniz və ofisiniz üçün peşəkar təmizlik tövsiyələri, ləkə çıxarma sirləri və düzgün qulluq qaydaları.",
+    "blogCtaTitle": "Evinizdə və ya ofisinizdə peşəkar təmizlik istəyirsiniz?",
+    "blogCtaText": "Cleaning Express Service komandası müasir avadanlıqlar və zəmanətli təmizlik ilə xidmətinizdədir.",
+    "footerText": "Ev, ofis, restoran, obyekt, saatlıq, təmir sonrası və yumşaq mebel təmizliyi. Onlayn kalkulyator ilə qiyməti dərhal öyrən, sifarişi WhatsApp ilə təsdiqlə.",
+    "copyright": "© 2026 Cleaning Express Service. Bütün hüquqlar qorunur.",
+    "waBubble": "Sizə necə köməklik edə bilərik? 👋",
+    "waMessage": "Salam! Cleaning Express Service saytından yazıram, xidmətlərinizlə bağlı məlumat almaq istəyirəm."
+  },
+  "services": [
+    {
+      "slug": "ev-temizliyi",
+      "title": "Ev təmizliyi",
+      "icon": "🏠",
+      "tagline": "Evinizdə hər guşə parıldasın",
+      "description": "Mənzil və həyət evlərinin ümumi və dərin təmizliyi: otaqlar, mətbəx, sanuzel, pəncərələr. Peşəkar komanda, təhlükəsiz vasitələr.",
+      "points": [
+        "Otaq, mətbəx və sanuzelin tam təmizliyi",
+        "Pəncərə və güzgülərin parıltısı",
+        "Toz və ləkələrdən dərin təmizlik",
+        "Sərfəli, şəffaf qiymət"
+      ],
+      "calc": "area",
+      "scene": "home",
+      "prices": {
+        "perSqm": 2,
+        "perRoom": 5,
+        "perWindow": 4,
+        "perBathroom": 15,
+        "minimum": 50
+      }
+    },
+    {
+      "slug": "saatliq-temizlik",
+      "title": "Saatlıq təmizlik",
+      "icon": "⏱️",
+      "tagline": "5 və 8 saatlıq peşəkar xadimə xidməti",
+      "description": "Ehtiyacınıza uyğun olaraq 5 saat və ya 8 saatlıq təmizlik paketini, xadimə sayını və təmizlik vasitələrinin kim tərəfindən təmin ediləcəyini (müştəridən və ya şirkətdən) seçin.",
+      "points": [
+        "5 saat və ya 8 saatlıq çevik paketlər",
+        "İstədiyiniz sayda peşəkar xadimə seçimi",
+        "Təmizlik vasitələri müştəridən və ya şirkətdən",
+        "Sürətli sifariş və şəffaf qiymət hesabı"
+      ],
+      "calc": "hourly",
+      "scene": "home"
+    },
+    {
+      "slug": "temir-sonrasi-temizlik",
+      "title": "Təmir sonrası təmizlik",
+      "icon": "🧱",
+      "tagline": "Təmirdən sonra yeni kimi",
+      "description": "Tikinti tozu, boya və yapışqan izləri təmizlənir, pəncərələr silinir, bütün səthlər detallı şəkildə yuyulur. Mənzil dərhal yaşayışa hazır olur.",
+      "points": [
+        "Tikinti tozunun tam təmizlənməsi",
+        "Pəncərə və çərçivələrin silinməsi",
+        "Boya, sement və yapışqan izlərinin təmizlənməsi",
+        "Detallı final təmizlik"
+      ],
+      "calc": "area",
+      "scene": "renovation",
+      "prices": {
+        "perSqm": 4,
+        "perRoom": 10,
+        "perWindow": 8,
+        "perBathroom": 25,
+        "minimum": 120
+      }
+    },
+    {
+      "slug": "yumsaq-mebel-kimyavi-temizliyi",
+      "title": "Yumşaq mebel kimyəvi təmizliyi",
+      "icon": "🛋️",
+      "tagline": "Divan, kreslo, stul və matras təzə kimi",
+      "description": "Xüsusi aparatla divan, kreslo, stul və matrasların dərin kimyəvi təmizliyi: ləkə, toz, bakteriya və qoxu aradan qalxır.",
+      "points": [
+        "Xüsusi yuyucu-çəkici aparat",
+        "Ləkə və qoxuların aradan qaldırılması",
+        "Təhlükəsiz, qoxusuz vasitələr",
+        "Əşyaların sayına görə dəqiq qiymət"
+      ],
+      "calc": "furniture",
+      "scene": "furniture"
+    },
+    {
+      "slug": "obyekt-temizliyi",
+      "title": "Obyekt təmizliyi",
+      "icon": "🏢",
+      "tagline": "Biznes mərkəzləri və mağazalar üçün",
+      "description": "Mağaza, anbar, klinika, mərkəz və digər kommersiya obyektlərinin təmizliyi. Fasad və vitrin şüşələri daxil olmaqla.",
+      "points": [
+        "Fasad və vitrin şüşələri",
+        "Mərkəzi zonaların təmizliyi",
+        "Sanitar qovşaqların dezinfeksiyası",
+        "Birdəfəlik və müqaviləli təmizlik"
+      ],
+      "calc": "area",
+      "scene": "object",
+      "prices": {
+        "perSqm": 2.2,
+        "perRoom": 5,
+        "perWindow": 5,
+        "perBathroom": 20,
+        "minimum": 80
+      }
+    },
+    {
+      "slug": "restoran-temizliyi",
+      "title": "Restoran təmizliyi",
+      "icon": "🍽️",
+      "tagline": "Gigiyena standartlarına uyğun",
+      "description": "Zal, mətbəx və sanitar qovşaqların gigiyena standartlarına uyğun təmizliyi. Yağ, kir və qoxuların tam təmizlənməsi.",
+      "points": [
+        "Mətbəx avadanlığı və yağ təmizliyi",
+        "Zal, masa və stulların təmizliyi",
+        "Sanitar qovşağın dezinfeksiyası",
+        "Gecə və həftəsonu xidməti"
+      ],
+      "calc": "area",
+      "scene": "restaurant",
+      "prices": {
+        "perSqm": 3,
+        "perRoom": 8,
+        "perWindow": 5,
+        "perBathroom": 20,
+        "minimum": 100
+      }
+    },
+    {
+      "slug": "ofis-temizliyi",
+      "title": "Ofis təmizliyi",
+      "icon": "💼",
+      "tagline": "Təmiz ofis — məhsuldar komanda",
+      "description": "İş masaları, otaqlar, görüş zalları və mətbəxin müntəzəm və ya birdəfəlik təmizliyi. İş vaxtınıza uyğun planlaşdırılır.",
+      "points": [
+        "İş masaları və texnikanın silinməsi",
+        "Görüş otaqları və mətbəx",
+        "Sanuzellərin dezinfeksiyası",
+        "Gündəlik və həftəlik qrafik"
+      ],
+      "calc": "area",
+      "scene": "office",
+      "prices": {
+        "perSqm": 1.8,
+        "perRoom": 4,
+        "perWindow": 4,
+        "perBathroom": 15,
+        "minimum": 60
+      }
+    }
+  ],
+  "furniture": {
+    "minimum": 0,
+    "items": [
+      {
+        "icon": "🛋️",
+        "name": "Divan",
+        "price": 40
+      },
+      {
+        "icon": "💺",
+        "name": "Kreslo",
+        "price": 20
+      },
+      {
+        "icon": "🪑",
+        "name": "Stul",
+        "price": 8
+      },
+      {
+        "icon": "🛏️",
+        "name": "Matras",
+        "price": 30
+      }
+    ]
+  },
+  "hourly": {
+    "packages": [
+      {
+        "hours": 5,
+        "price": 40
+      },
+      {
+        "hours": 8,
+        "price": 55
+      }
+    ],
+    "otherHour": 8,
+    "supplies": 15
+  },
+  "blogs": [
+    {
+      "slug": "ofis-temizliyinin-faydalari",
+      "title": "Ofis Təmizliyinin İşçilərin Məhsuldarlığına Təsiri",
+      "description": "Təmiz bir ofis mühiti işçilərin motivasiyasını və məhsuldarlığını necə artırır? Ofis təmizliyinin faydaları haqqında ətraflı məlumat.",
+      "author": "Cleaning Express Komandası",
+      "date": "2026-10-10"
+    },
+    {
+      "slug": "ev-temizliyinde-yol-verilen-sehvler",
+      "title": "Ev Təmizliyində Yol Verilən 7 Əsas Səhv",
+      "description": "Ev təmizliyini daha da çətinləşdirən və vaxt itkisinə səbəb olan ən çox yayılmış 7 səhv. Düzgün təmizlik qaydalarını öyrənin.",
+      "author": "Cleaning Express Komandası",
+      "date": "2026-10-08"
+    },
+    {
+      "slug": "usaq-otaqlarinin-temizliyi",
+      "title": "Uşaq Otaqlarının Təmizliyi və Dezinfeksiyası: Vacib Qaydalar",
+      "description": "Uşaq otaqlarının təhlükəsiz və gigiyenik olması üçün təmizlik zamanı nələrə diqqət edilməlidir? Sağlam təmizlik sirləri.",
+      "author": "Cleaning Express Komandası",
+      "date": "2026-10-05"
+    },
+    {
+      "slug": "heyvan-saxlayanlar-ucun-temizlik-meslehetleri",
+      "title": "Ev Heyvanı Saxlayanlar Üçün Pratik Təmizlik Məsləhətləri",
+      "description": "Ev heyvanı olan evlərdə təmizliyi necə qorumalı? Tük və ləkələrlə mübarizə üçün faydalı seo uyğun məsləhətlər.",
+      "author": "Cleaning Express Komandası",
+      "date": "2026-10-02"
+    },
+    {
+      "slug": "xalca-temizliyinde-diqqet-edilmeli-meqamlar",
+      "title": "Xalça Təmizliyində Diqqət Edilməli 5 Mühüm Məqam",
+      "description": "Xalçalarınızı zədələmədən necə təmizləməli? Düzgün qulluq və peşəkar xalça yuma xidmətinin üstünlükləri.",
+      "author": "Cleaning Express Komandası",
+      "date": "2026-09-28"
+    }
+  ],
+  "letters": [
+    {
+      "id": "accessbank",
+      "company": "AccessBank QSC",
+      "person": "Emil İsmayılov",
+      "role": "Departament Rəhbəri",
+      "image": "/assets/images/recommendations/accessbank.jpg"
+    },
+    {
+      "id": "azerfloat",
+      "company": "\"AZERFLOAT\" QSC",
+      "person": "Həsənov Emil",
+      "role": "Direktor",
+      "image": "/assets/images/recommendations/azerfloat.jpg"
+    },
+    {
+      "id": "festlab",
+      "company": "FestLab MMC",
+      "person": "Abdulla Nuriyev",
+      "role": "Direktor",
+      "image": "/assets/images/recommendations/festlab.jpg"
+    },
+    {
+      "id": "sb-development",
+      "company": "SB Development MMC",
+      "person": "İlya Kapitulskiy",
+      "role": "Baş direktor",
+      "image": "/assets/images/recommendations/sb-development.jpg"
+    },
+    {
+      "id": "vland-systems",
+      "company": "VLand Systems MMC",
+      "person": "Fərhad Kərimov",
+      "role": "Direktor",
+      "image": "/assets/images/recommendations/vland-systems.jpg"
+    }
+  ],
+  "videos": [
+    {
+      "id": "video-1",
+      "title": "Ev və Mənzillərin Dərin Təmizliyi",
+      "subtitle": "Otaqların, mətbəx və sanitar qovşaqların peşəkar təmizlik prosesi",
+      "youtube": "",
+      "image": "/assets/scenes/home.jpg"
+    },
+    {
+      "id": "video-2",
+      "title": "Təmir Sonrası Kompleks Təmizlik",
+      "subtitle": "Tikinti tozunun və ləkələrin xüsusi avadanlıqlarla təmizlənməsi",
+      "youtube": "",
+      "image": "/assets/scenes/renovation.jpg"
+    },
+    {
+      "id": "video-3",
+      "title": "Yumşaq Mebellərin Kimyəvi Təmizliyi",
+      "subtitle": "Divan, kreslo və matrasların dərin yuyulması və dezinfeksiyası",
+      "youtube": "",
+      "image": "/assets/scenes/furniture.jpg"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Xidməti seç",
+      "text": "Ehtiyacınıza uyğun təmizlik növünü müəyyənləşdirin."
+    },
+    {
+      "title": "Qiyməti hesabla",
+      "text": "Sahə, otaq və ya əşya sayını yazın, qiymət dərhal hesablansın."
+    },
+    {
+      "title": "Məlumatlarını yaz",
+      "text": "Ad, nömrə, ünvan, arzuladığınız tarix və vaxtı daxil edin."
+    },
+    {
+      "title": "WhatsApp ilə təsdiqlə",
+      "text": "Bütün detallar bir kliklə operatorumuza göndərilir."
+    }
+  ],
+  "reasons": [
+    {
+      "icon": "👥",
+      "title": "Peşəkar və Təcrübəli Heyət",
+      "text": "İşini bilən, xüsusi təlim keçmiş və etibarlı təmizlik mütəxəssisləri."
+    },
+    {
+      "icon": "🌿",
+      "title": "Avropa Standartları",
+      "text": "Sertifikatlaşdırılmış, hipoallergen və qoxusuz təmizlik vasitələri."
+    },
+    {
+      "icon": "🛡️",
+      "title": "100% Zəmanət",
+      "text": "Görülən hər bir işə tam cavabdehlik və razılıq zəmanəti veririk."
+    },
+    {
+      "icon": "⚡",
+      "title": "Operativlik və Dəqiqlik",
+      "text": "Vaxtında ünvanda olmaq və işi ən qısa müddətdə yüksək keyfiyyətlə təhvil vermək."
+    }
+  ],
+  "scenes": {
+    "home": "/assets/scenes/home.jpg",
+    "renovation": "/assets/scenes/renovation.jpg",
+    "furniture": "/assets/scenes/furniture.jpg",
+    "object": "/assets/scenes/object.jpg",
+    "restaurant": "/assets/scenes/restaurant.jpg",
+    "office": "/assets/scenes/office.jpg"
+  },
+  "seo": {
+    "home": {
+      "title": "Cleaning Express Service — Peşəkar təmizlik xidməti",
+      "description": "Ev, ofis, restoran, obyekt, saatlıq, təmir sonrası və yumşaq mebel təmizliyi. Onlayn kalkulyator ilə qiyməti dərhal öyrən, sifarişi WhatsApp ilə təsdiqlə."
+    },
+    "about": {
+      "title": "Haqqımızda — Cleaning Express Service",
+      "description": "Cleaning Express Service haqqında ətraflı məlumat. Təcrübəli komandamız, avadanlıqlarımız və gigiyena standartlarımız."
+    },
+    "services": {
+      "title": "Xidmətlərimiz və Qiymətlər — Cleaning Express Service",
+      "description": "Bakıda bütün növ peşəkar təmizlik xidmətləri və canlı onlayn kalkulyator."
+    },
+    "blog": {
+      "title": "Bloq və Faydalı Məsləhətlər — Cleaning Express Service",
+      "description": "Ev və ofis təmizliyi, gigiyena və ləkə çıxarma qaydaları haqqında faydalı məqalələr."
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Giriş məlumatları və yüklənən məktublar yalnız hostinqdə saxlanılır
+# Giriş məlumatları, məzmun və yüklənən şəkillər yalnız hostinqdə saxlanılır
 /data/*
 !/data/.htaccess
 /uploads/

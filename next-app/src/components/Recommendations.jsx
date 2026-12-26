@@ -1,34 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-// Saytın öz fayllarında olan məktublar. Yeniləri /panel/ vasitəsilə yüklənir;
-// siyahı dəyişsə, public/panel/lib.php-dəki DEFAULT_LETTERS da yenilənməlidir.
-const DEFAULT_LETTERS = [
-  { id: 'accessbank', company: 'AccessBank QSC', person: 'Emil İsmayılov', role: 'Departament Rəhbəri', image: '/assets/images/recommendations/accessbank.jpg' },
-  { id: 'azerfloat', company: '"AZERFLOAT" QSC', person: 'Həsənov Emil', role: 'Direktor', image: '/assets/images/recommendations/azerfloat.jpg' },
-  { id: 'festlab', company: 'FestLab MMC', person: 'Abdulla Nuriyev', role: 'Direktor', image: '/assets/images/recommendations/festlab.jpg' },
-  { id: 'sb-development', company: 'SB Development MMC', person: 'İlya Kapitulskiy', role: 'Baş direktor', image: '/assets/images/recommendations/sb-development.jpg' },
-  { id: 'vland-systems', company: 'VLand Systems MMC', person: 'Fərhad Kərimov', role: 'Direktor', image: '/assets/images/recommendations/vland-systems.jpg' }
-];
+import { useSite } from '@/lib/site';
 
 const signature = (letter, separator) => [letter.person, letter.role].filter(Boolean).join(separator);
 
 export default function Recommendations() {
-  const [letters, setLetters] = useState(DEFAULT_LETTERS);
+  const { letters, texts } = useSite();
   const [openIndex, setOpenIndex] = useState(null);
-
-  useEffect(() => {
-    fetch('/panel/letters.php')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(({ letters: uploaded, hidden }) => {
-        setLetters([...uploaded, ...DEFAULT_LETTERS.filter((l) => !hidden.includes(l.id))]);
-      })
-      .catch((err) => console.warn('Letters fetch note:', err));
-  }, []);
 
   const count = letters.length;
   const current = openIndex !== null ? letters[openIndex] : null;
@@ -48,10 +27,8 @@ export default function Recommendations() {
 
   return (
     <section className="section container" id="tovsiye-mektublari">
-      <h2 className="section-title">Tövsiyə Məktubları</h2>
-      <p className="section-sub">
-        Əməkdaşlıq etdiyimiz aparıcı şirkət və qurumların xidmətlərimiz haqqında rəsmi rəyləri.
-      </p>
+      <h2 className="section-title">{texts.lettersTitle}</h2>
+      <p className="section-sub">{texts.lettersText}</p>
 
       <div className="rec-grid">
         {letters.map((letter, index) => (
