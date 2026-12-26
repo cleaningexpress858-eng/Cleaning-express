@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import SiteLayout from '@/components/SiteLayout';
 import Calculator from '@/components/Calculator';
+import Recommendations from '@/components/Recommendations';
 import { DEFAULT_SERVICES, DEFAULT_SETTINGS } from '@/lib/data';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
@@ -207,6 +208,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Recommendations />
     </SiteLayout>
   );
 }

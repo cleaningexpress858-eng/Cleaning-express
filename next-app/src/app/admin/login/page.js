@@ -2,16 +2,12 @@
 
 import { useState } from 'react';
 import { auth } from '@/lib/firebase';
-import { 
-  signInWithEmailAndPassword, 
-  sendPasswordResetEmail, 
-  createUserWithEmailAndPassword 
-} from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'reset'
+  const [mode, setMode] = useState('login'); // 'login' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,12 +18,6 @@ export default function LoginPage() {
     const code = err.code || '';
     if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
       return 'Email və ya şifrə yanlışdır.';
-    }
-    if (code.includes('email-already-in-use')) {
-      return 'Bu email ilə artıq admin hesabı mövcuddur. Zəhmət olmasa "Daxil Ol" seçin.';
-    }
-    if (code.includes('weak-password')) {
-      return 'Şifrə ən azı 6 simvoldan ibarət olmalıdır.';
     }
     if (code.includes('invalid-email')) {
       return 'Düzgün email ünvanı daxil edin.';
@@ -45,12 +35,6 @@ export default function LoginPage() {
       if (mode === 'reset') {
         await sendPasswordResetEmail(auth, email);
         setMsg('Şifrə yeniləmə linki poçt ünvanınıza göndərildi.');
-      } else if (mode === 'register') {
-        await createUserWithEmailAndPassword(auth, email, password);
-        setMsg('Admin hesabı uğurla yaradıldı! Yönləndirilirsiniz...');
-        setTimeout(() => {
-          router.push('/admin');
-        }, 1000);
       } else {
         await signInWithEmailAndPassword(auth, email, password);
         router.push('/admin');
@@ -102,52 +86,6 @@ export default function LoginPage() {
           <p style={{ color: '#9ca3af', fontSize: '0.875rem', margin: 0 }}>
             İdarəetmə Panelinə Giriş
           </p>
-        </div>
-
-        {/* Mode Selector Tabs */}
-        <div style={{
-          display: 'flex',
-          background: '#1f2937',
-          padding: '4px',
-          borderRadius: '10px',
-          marginBottom: '1.5rem'
-        }}>
-          <button
-            type="button"
-            onClick={() => { setMode('login'); setError(''); setMsg(''); }}
-            style={{
-              flex: 1,
-              padding: '0.5rem',
-              borderRadius: '7px',
-              border: 'none',
-              background: mode === 'login' ? '#2563eb' : 'transparent',
-              color: '#ffffff',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            Daxil Ol
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMode('register'); setError(''); setMsg(''); }}
-            style={{
-              flex: 1,
-              padding: '0.5rem',
-              borderRadius: '7px',
-              border: 'none',
-              background: mode === 'register' ? '#2563eb' : 'transparent',
-              color: '#ffffff',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            Admin Yarat
-          </button>
         </div>
 
         {error && (
@@ -265,10 +203,7 @@ export default function LoginPage() {
               transition: 'background 0.2s'
             }}
           >
-            {loading ? 'Gözləyin...' : (
-              mode === 'reset' ? 'Şifrəni Yenilə' :
-              mode === 'register' ? 'Admin Hesabı Yarat' : 'Daxil Ol'
-            )}
+            {loading ? 'Gözləyin...' : mode === 'reset' ? 'Şifrəni Yenilə' : 'Daxil Ol'}
           </button>
         </form>
 
